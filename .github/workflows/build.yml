@@ -18,16 +18,65 @@ jobs:
       - name: Build template APK
         run: |
           set -e
-          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-34" "build-tools;34.0.0" > /dev/null
+          yes 2>/dev/null | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-34" "build-tools;34.0.0" > /dev/null
           BT=$ANDROID_HOME/build-tools/34.0.0
           JAR=$ANDROID_HOME/platforms/android-34/android.jar
-          mkdir -p res/drawable obj site
-          echo iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg== | base64 -d > res/drawable/icon.png
-          $BT/aapt2 compile --dir res -o res.zip
-          $BT/aapt2 link -o site/template.apk -I $JAR --manifest android/AndroidManifest.xml res.zip
-          javac --release 8 -classpath $JAR -d obj android/MainActivity.java
-          $BT/d8 --min-api 24 --lib $JAR --output . $(find obj -name '*.class')
-          zip site/template.apk classes.dex
+          mkdir -p tmp/res/drawable tmp/obj site
+          cat > tmp/AndroidManifest.xml <<'EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+              package="com.template.app" android:versionCode="1234321" android:versionName="1.0">
+              <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34" />
+              <uses-permission android:name="android.permission.INTERNET" />
+              <application android:label="__APP__" android:icon="@drawable/icon">
+                  <activity android:name="com.template.app.MainActivity" android:exported="true"
+                      android:configChanges="orientation|screenSize|keyboardHidden"
+                      android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF
+          cat > tmp/MainActivity.java <<'EOF'
+          package com.template.app;
+          import android.app.Activity;
+          import android.os.Bundle;
+          import android.webkit.WebChromeClient;
+          import android.webkit.WebView;
+          import android.webkit.WebViewClient;
+          public class MainActivity extends Activity {
+              private WebView web;
+              @Override
+              protected void onCreate(Bundle state) {
+                  super.onCreate(state);
+                  web = new WebView(this);
+                  web.getSettings().setJavaScriptEnabled(true);
+                  web.getSettings().setDomStorageEnabled(true);
+                  web.setWebViewClient(new WebViewClient());
+                  web.setWebChromeClient(new WebChromeClient());
+                  setContentView(web);
+                  try (java.io.InputStream in = getAssets().open("bar.txt")) {
+                      byte[] c = new byte[7];
+                      in.read(c);
+                      getWindow().setStatusBarColor(android.graphics.Color.parseColor(new String(c)));
+                  } catch (Exception ignored) {}
+                  web.loadUrl("file:///android_asset/index.html");
+              }
+              @Override
+              public void onBackPressed() {
+                  if (web.canGoBack()) web.goBack();
+                  else super.onBackPressed();
+              }
+          }
+          EOF
+          echo iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg== | base64 -d > tmp/res/drawable/icon.png
+          $BT/aapt2 compile --dir tmp/res -o tmp/res.zip
+          $BT/aapt2 link -o site/template.apk -I $JAR --manifest tmp/AndroidManifest.xml tmp/res.zip
+          javac --release 8 -classpath $JAR -d tmp/obj tmp/MainActivity.java
+          $BT/d8 --min-api 24 --lib $JAR --output tmp $(find tmp/obj -name '*.class')
+          zip -j site/template.apk tmp/classes.dex
           cp index.html site/
       - uses: actions/upload-pages-artifact@v3
         with:
