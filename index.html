@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>اپ‌ساز HTML</title>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef3f1;--card:#fff;--ink:#14302a;--acc:#0f766e;--line:#c5d6d1;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1c19;--card:#172a25;--ink:#e4f1ed;--acc:#14907f;--line:#31493f;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;padding:24px 16px;background:var(--bg);color:var(--ink);font-family:Vazirmatn,Tahoma,sans-serif}
+main{max-width:440px;margin:auto;background:var(--card);padding:24px;border-radius:20px}
+h1{margin:0 0 8px}
+label{display:block;margin-top:16px;font-weight:700}
+input,button{width:100%;margin-top:6px;padding:12px;border-radius:10px;border:1px solid var(--line);background:transparent;color:inherit;font:inherit}
+#pkg{direction:ltr}
+button{margin-top:24px;background:var(--acc);border:0;color:#fff;font-weight:700;cursor:pointer}
+button:disabled{opacity:.5}
+#msg{min-height:1.5em;text-align:center}
+</style>
+</head>
+<body>
+<main>
+<h1>اپ‌ساز HTML</h1>
+<p>فایل HTML خود را به برنامهٔ اندروید تبدیل کنید. فایل از دستگاه شما خارج نمی‌شود.</p>
+<label>فایل HTML<input id="html" type="file" accept=".html,.htm"></label>
+<label>نام برنامه<input id="name" maxlength="30" placeholder="برنامهٔ من"></label>
+<label>نام پکیج<input id="pkg" placeholder="com.example.myapp"></label>
+<label>لوگو از گالری (اختیاری)<input id="logo" type="file" accept="image/*"></label>
+<button id="go">ساخت و دانلود APK</button>
+<p id="msg" role="status"></p>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/forge/1.3.1/forge.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const enc = new TextEncoder();
+const u16 = n => new Uint8Array([n, n >> 8]);
+const u32 = n => new Uint8Array([n, n >> 8, n >> 16, n >>> 24]);
+const u64 = n => cat(u32(n), u32(0));
+function cat(...a) {
+  const o = new Uint8Array(a.reduce((s, x) => s + x.length, 0));
+  let p = 0;
+  for (const x of a) { o.set(x, p); p += x.length; }
+  return o;
+}
+const lp = (...a) => { const b = cat(...a); return cat(u32(b.length), b); };
+const bin = s => Uint8Array.from(s, c => c.charCodeAt(0));
+const str = b => { let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768)); return s; };
+const sha = async b => new Uint8Array(await crypto.subtle.digest('SHA-256', b));
+const der = a => bin(forge.asn1.toDer(a).getBytes());
+
+/* تغییر نام برنامه و پکیج در مانیفست باینری */
+function patchManifest(data, map) {
+  const dv = new DataView(data.buffer, data.byteOffset);
+  const g = o => dv.getUint32(o, true);
+  const size = g(12), count = g(16), utf8 = g(24) & 256, start = g(28);
+  const offs = [], parts = [];
+  let len = 0;
+  for (let i = 0; i < count; i++) {
+    let o = 8 + start + g(36 + i * 4), s;
+    if (utf8) {
+      o += data[o] & 128 ? 2 : 1;
+      let n = data[o++];
+      if (n & 128) n = (n & 127) << 8 | data[o++];
+      s = new TextDecoder().decode(data.subarray(o, o + n));
+    } else {
+      s = new TextDecoder('utf-16le').decode(data.subarray(o + 2, o + 2 + dv.getUint16(o, true) * 2));
+    }
+    s = map.get(s) ?? s;
+    const b = new Uint8Array(4 + s.length * 2), v = new DataView(b.buffer);
+    v.setUint16(0, s.length, true);
+    for (let j = 0; j < s.length; j++) v.setUint16(2 + j * 2, s.charCodeAt(j), true);
+    offs.push(u32(len)); parts.push(b); len += b.length;
+  }
+  const pad = new Uint8Array((4 - len % 4) % 4), head = 28 + count * 4;
+  const pool = cat(u16(1), u16(28), u32(head + len + pad.length), u32(count), u32(0), u32(0), u32(head), u32(0), ...offs, ...parts, pad);
+  const out = cat(data.subarray(0, 8), pool, data.subarray(8 + size));
+  new DataView(out.buffer).setUint32(4, out.length, true);
+  return out;
+}
+
+/* زیپ بدون فشرده‌سازی با تراز ۴ بایتی */
+const table = Array.from({length: 256}, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
+const crc = b => { let c = -1; for (const x of b) c = table[(c ^ x) & 255] ^ (c >>> 8); return (c ^ -1) >>> 0; };
+function makeZip(files) {
+  const local = [], central = [];
+  let off = 0;
+  for (const [name, data] of files) {
+    const n = enc.encode(name), pad = new Uint8Array((4 - (off + 30 + n.length) % 4) % 4);
+    const meta = cat(u16(0), u16(0), u16(0), u16(33), u32(crc(data)), u32(data.length), u32(data.length), u16(n.length));
+    const l = cat(u32(0x04034b50), u16(20), meta, u16(pad.length), n, pad, data);
+    central.push(cat(u32(0x02014b50), u16(20), u16(20), meta, u16(0), u16(0), u16(0), u16(0), u32(0), u32(off), n));
+    local.push(l); off += l.length;
+  }
+  const entries = cat(...local), cd = cat(...central);
+  const end = cat(u32(0x06054b50), u32(0), u16(central.length), u16(central.length), u32(cd.length), u32(entries.length), u16(0));
+  return [entries, cd, end];
+}
+
+/* کلید امضا در همین مرورگر می‌ماند تا آپدیت برنامه نصب شود */
+function getKey() {
+  return new Promise((ok, fail) => {
+    try {
+      const s = JSON.parse(localStorage.getItem('apkKey'));
+      if (s) return ok({key: forge.pki.privateKeyFromPem(s.k), cert: forge.pki.certificateFromPem(s.c)});
+    } catch {}
+    forge.pki.rsa.generateKeyPair({bits: 2048, e: 65537}, (err, kp) => {
+      if (err) return fail(err);
+      const cert = forge.pki.createCertificate(), who = [{name: 'commonName', value: 'HTML2APK'}];
+      cert.publicKey = kp.publicKey;
+      cert.serialNumber = '01';
+      cert.validity.notBefore = new Date(2024, 0, 1);
+      cert.validity.notAfter = new Date(2049, 0, 1);
+      cert.setSubject(who); cert.setIssuer(who);
+      cert.sign(kp.privateKey, forge.md.sha256.create());
+      try { localStorage.setItem('apkKey', JSON.stringify({k: forge.pki.privateKeyToPem(kp.privateKey), c: forge.pki.certificateToPem(cert)})); } catch {}
+      ok({key: kp.privateKey, cert});
+    });
+  });
+}
+
+/* امضای APK نسخهٔ ۲ */
+async function sign([entries, cd, end], {key, cert}) {
+  const chunks = [];
+  for (const part of [entries, cd, end])
+    for (let i = 0; i < part.length; i += 1048576) {
+      const c = part.subarray(i, i + 1048576);
+      chunks.push(await sha(cat(new Uint8Array([0xa5]), u32(c.length), c)));
+    }
+  const digest = await sha(cat(new Uint8Array([0x5a]), u32(chunks.length), ...chunks));
+  const signed = cat(lp(lp(u32(0x103), lp(digest))), lp(lp(der(forge.pki.certificateToAsn1(cert)))), lp());
+  const md = forge.md.sha256.create();
+  md.update(str(signed));
+  const value = lp(lp(lp(signed), lp(lp(u32(0x103), lp(bin(key.sign(md))))), lp(der(forge.pki.publicKeyToAsn1(cert.publicKey)))));
+  const pair = cat(u64(value.length + 4), u32(0x7109871a), value);
+  const total = u64(pair.length + 24);
+  const block = cat(total, pair, total, enc.encode('APK Sig Block 42'));
+  new DataView(end.buffer).setUint32(16, entries.length + block.length, true);
+  return cat(entries, block, cd, end);
+}
+
+async function makeIcon(file, name) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 192;
+  const x = c.getContext('2d');
+  if (file) {
+    const img = await createImageBitmap(file), s = Math.min(img.width, img.height);
+    x.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 192, 192);
+  } else {
+    x.fillStyle = '#0f766e'; x.fillRect(0, 0, 192, 192);
+    x.fillStyle = '#fff'; x.font = 'bold 100px sans-serif';
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText([...name][0], 96, 100);
+  }
+  const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+  return new Uint8Array(await blob.arrayBuffer());
+}
+
+$('go').onclick = async () => {
+  const say = t => $('msg').textContent = t;
+  const file = $('html').files[0], name = $('name').value.trim(), pkg = $('pkg').value.trim();
+  if (!file) return say('فایل HTML را انتخاب کنید.');
+  if (!name) return say('نام برنامه را بنویسید.');
+  if (!/^[a-z]\w*(\.[a-z]\w*)+$/i.test(pkg)) return say('نام پکیج باید شبیه com.example.myapp باشد.');
+  $('go').disabled = true;
+  say('در حال ساخت...');
+  try {
+    const res = await fetch('template.apk');
+    if (!res.ok) throw new Error('فایل template.apk پیدا نشد. اجرای Actions را بررسی کنید.');
+    const zip = await JSZip.loadAsync(await res.arrayBuffer());
+    const files = new Map();
+    for (const f of Object.values(zip.files)) if (!f.dir) files.set(f.name, await f.async('uint8array'));
+    files.set('AndroidManifest.xml', patchManifest(files.get('AndroidManifest.xml'), new Map([['com.template.app', pkg], ['__APP__', name]])));
+    files.set('res/drawable/icon.png', await makeIcon($('logo').files[0], name));
+    files.set('assets/index.html', new Uint8Array(await file.arrayBuffer()));
+    const apk = await sign(makeZip(files), await getKey());
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([apk], {type: 'application/vnd.android.package-archive'}));
+    a.download = name + '.apk';
+    a.click();
+    say('آماده شد. فایل APK دانلود شد.');
+  } catch (e) {
+    say('خطا: ' + e.message);
+  }
+  $('go').disabled = false;
+};
+</script>
+</body>
+</html>
