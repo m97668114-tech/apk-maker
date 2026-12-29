@@ -85,6 +85,7 @@
 .ta .rc:has(>.pen){padding-left:46px}.ta .rc>.pen.pen{top:calc(50% - 14px);left:10px}
 .ta .by{display:flex;flex-direction:column;align-items:center;gap:4px;margin:24px 0 8px;padding:14px;border-top:1px solid #8883;text-decoration:none;color:inherit;font-size:13px;text-align:center;cursor:pointer}
 .ta .by b{font-weight:800;font-size:14px}.ta .by small{font-size:10px;opacity:.65}
+.ta .us{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;background:var(--card);border-radius:20px;padding:20px}.ta .us img{width:100%;max-height:220px;object-fit:cover;border-radius:14px}.ta .us p{margin:0;white-space:pre-line;line-height:1.9}.ta .us a{color:var(--ac);text-decoration:none;font-weight:700}
 </style>
 <style>
 :root{--bg:#f1e8dd;--card:#fbf7f2;--tx:#3b2a1e;--mu:#8a7565;--ln:#e2d4c4;--ac:#7a5236}
@@ -192,7 +193,6 @@ dialog{border-radius:26px;box-shadow:0 24px 60px #0007}
 *{-webkit-tap-highlight-color:transparent}body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}input,textarea{-webkit-user-select:text;user-select:text}img{-webkit-user-drag:none}
 button,article,.tile{transition:transform .12s}button:active,article:active,.tile:active{transform:scale(.96)}
 .rpw{position:fixed;overflow:hidden;pointer-events:none;z-index:100}.rpw i{position:absolute;border-radius:50%;background:#8886;animation:rip .55s ease-out forwards}@keyframes rip{from{transform:scale(0)}to{transform:scale(1);opacity:0}}
-#sp{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;background:linear-gradient(150deg,#17313f,#2b6a7a);animation:spout .35s ease .95s forwards}#sp img{width:min(56vw,230px);animation:dlgin .6s ease both}@keyframes spout{to{opacity:0;visibility:hidden}}
 #editor:not([hidden]){animation:dlgin .25s ease}@keyframes dlgin{from{opacity:0;transform:translateY(24px)}}
 dialog{box-sizing:border-box;width:min(93vw,430px);max-height:88vh;max-height:88dvh;padding:0;overflow:auto;border:0;border-radius:24px;background:var(--card);color:var(--tx)}
 dialog[open]{animation:dlgin .24s ease}dialog::backdrop{background:#0009;backdrop-filter:blur(3px)}
@@ -206,6 +206,8 @@ dialog .tb{gap:6px;margin:8px 0 0}dialog .tb button{padding:6px 12px;font-size:1
 dialog .acts{position:sticky;bottom:0;z-index:2;display:flex;gap:8px;margin:14px -18px 0;padding:12px 18px;background:var(--card);border-top:1px solid var(--ln)}dialog .acts button{padding:12px 8px;font-size:15px}
 dialog .menu{padding:18px}
 .tap{position:fixed;width:56px;height:56px;margin:-28px;border-radius:50%;background:#c2703f59;box-shadow:0 0 0 1px #fff7;pointer-events:none;z-index:99999;animation:tap .5s ease-out forwards}@keyframes tap{from{transform:scale(.2)}to{transform:scale(1.8);opacity:0}}
+dialog{border-radius:24px 24px 0 0}
+#pl{position:fixed;inset:0;z-index:55;overflow:auto;background:var(--card);color:var(--tx);visibility:hidden;transform:translateX(-100%);transition:.25s}#pl.on{visibility:visible;transform:none}#pl main{max-width:560px;margin:auto;padding:16px;line-height:2;font-size:13.5px}#pl h3{margin:0 0 8px;font-size:15px;text-align:center}#pl h4{margin:20px 0 10px;padding:6px 12px;border-radius:10px;background:var(--ln);font-size:13.5px}#pl section{margin:10px 0;padding:12px 14px;border:1px solid var(--ln);border-radius:14px}#pl p{margin:6px 0 0;text-align:justify}#pl footer{margin:22px 0;text-align:center;font-weight:700}
 </style></head>
 <body>
 <section id="home">
@@ -225,6 +227,10 @@ dialog .menu{padding:18px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/forge/1.3.1/forge.min.js" defer></script>
 <script>
+const sm = HTMLDialogElement.prototype.showModal;
+HTMLDialogElement.prototype.showModal = function () { this.querySelector(':scope>[data-nk]')?.remove(); const f = document.createElement('i'); f.dataset.nk = ''; f.tabIndex = -1; f.autofocus = true; f.style.cssText = 'position:absolute;outline:0'; this.prepend(f); sm.call(this); f.focus({preventScroll: true}); };
+function aboutUs(D, edit) { const u = D.us || {}, e = s => String(s || '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c])), link = (h, x) => `<a ${edit ? '' : `href="${e(h)}" target="_blank" rel="noopener"`}>${e(x)}</a>`;
+  return `<div class="us">${u.img ? `<img src="${e(u.img)}" alt="">` : ''}<b>${e(u.t || 'درباره ما')}</b><p>${e(u.b || D.about || 'خوش آمدید!')}</p>${u.tel ? link('tel:' + u.tel, u.tel) : ''}${u.url ? link(u.url, u.ul || 'وبسایت ما') : ''}${edit ? '<button class="add" data-e="us">ویرایش درباره ما</button>' : ''}</div>`; }
 function by(edit) { return `<a class="by" ${edit ? '' : 'href="https://myket.ir/app/ir.storyou" target="_blank" rel="noopener"'}><span>ساخته شده توسط <b>استوریو</b></span><small>برای ساخت برنامه کلیک کنید</small></a>`; }
 function Gallery(D, root, edit, live) {
   const h = s => String(s ?? '').replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -256,7 +262,7 @@ function Gallery(D, root, edit, live) {
   const like = () => { const id = show[at].x.id; fav = fav.includes(id) ? fav.filter(v => v !== id) : [...fav, id]; set('', fav); view(); };
   root.className = 'ta gl' + (D.cap === '0' ? ' nc' : D.cap === 'o' ? ' cov' : '') + (D.theme === 'dark' ? ' dk' : '');
   root.style.setProperty('--ac', D.color); root.style.setProperty('--r', D.radius || '16px'); root.style.setProperty('--g', D.gap || '8px'); root.style.setProperty('--cols', get('c') || D.cols || 2);
-  root.innerHTML = `<header><b>${h(D.title)}</b>${edit ? `<i data-e="app">${ic('edit')}</i>` : ''}<i data-a="search">${ic('search')}</i><i data-a="cols">${ic('grid')}</i></header><input class="sr" placeholder="جستجو در عکس‌ها" hidden><div class="ms"></div><div class="ab" hidden><div class="av">${h([...D.title][0])}</div><h3>${h(D.title)}</h3><p>${h(D.about || 'گالری تصاویر')}</p><small>${all.length.toLocaleString('fa')} تصویر</small>${by(edit)}</div>${edit && all.length < 100 ? `<button class="fab" data-e="r,0,-1">${ic('plus')}افزودن عکس‌ها</button>` : ''}<div class="tabs">${[['home', 'grid', 'خانه'], ['fav', 'heart', 'ذخیره‌ها'], ['mix', 'shuf', 'تصادفی'], ['about', 'gear', 'تنظیمات']].map(([t, i, n]) => `<div data-t="${t}">${ic(i)}${n}</div>`).join('')}</div>`;
+  root.innerHTML = `<header><b>${h(D.title)}</b>${edit ? `<i data-e="app">${ic('edit')}</i>` : ''}<i data-a="search">${ic('search')}</i><i data-a="cols">${ic('grid')}</i></header><input class="sr" placeholder="جستجو در عکس‌ها" hidden><div class="ms"></div><div class="ab" hidden>${aboutUs(D, edit)}<small>${all.length.toLocaleString('fa')} تصویر</small>${by(edit)}</div>${edit && all.length < 100 ? `<button class="fab" data-e="r,0,-1">${ic('plus')}افزودن عکس‌ها</button>` : ''}<div class="tabs">${[['home', 'grid', 'خانه'], ['fav', 'heart', 'ذخیره‌ها'], ['mix', 'shuf', 'تصادفی'], ['about', 'gear', 'تنظیمات']].map(([t, i, n]) => `<div data-t="${t}">${ic(i)}${n}</div>`).join('')}</div>`;
   paint();
   if (live) onpopstate = close;
   root.onpointerdown = null;
@@ -339,7 +345,7 @@ function App(D, root, edit, S, live) {
     else if (C) body = `<div class="hero" ${pic(C.img)}></div><h1>${h(C.name)}</h1><div class="${D.gal ? 'gal2' : ''}">${list(C.items.map((x, j) => ({x, i: c, j})), 'هنوز چیزی اضافه نشده')}</div>${add(`r,${c},-1`, 'مورد تازه')}`;
     else if (c === -2) body = list(all().filter(v => fav.includes(v.x.id)), 'هنوز چیزی ذخیره نکرده‌اید');
     else if (c === -3) body = `<input placeholder="جستجوی نام یا توضیح..."><div class="res">${list(all(), 'هنوز چیزی اضافه نشده')}</div>`;
-    else if (c === -4) body = `<div class="about"><div class="av">${h([...D.title][0])}</div><b>${h(D.title)}</b><p>${h(D.about || 'خوش آمدید!')}</p></div><h3>ظاهر</h3><div class="acts"><button data-dark>${svg('moon')}حالت تیره</button><button data-size>${svg('text')}متن بزرگ</button></div><button data-clear class="add">پاک کردن ذخیره‌ها</button>${by(edit)}`;
+    else if (c === -4) body = `${aboutUs(D, edit)}<h3>ظاهر</h3><div class="acts"><button data-dark>${svg('moon')}حالت تیره</button><button data-size>${svg('text')}متن بزرگ</button></div><button data-clear class="add">پاک کردن ذخیره‌ها</button>${by(edit)}`;
     else body = home();
     root.classList.add('ta');
     const dk = get('dk'); root.classList.toggle('dk', dk == null ? D.theme === 'dark' : !!dk);
@@ -628,6 +634,7 @@ function onEdit(k, i, j) {
     return form('تصویر', [['img', 'انتخاب تصویر', 'img'], ['name', 'متن'], ['desc', 'توضیحات', 'area'], ['link', 'لینک (اختیاری)'], ['mv', 'جابه‌جایی', 'sel', [['0', 'بدون تغییر'], ['1', 'بالاتر'], ['-1', 'پایین‌تر']]]], x, () => { if (!list[j]) { if (!x.img) return toast('اول یک تصویر انتخاب کنید'); list.push(x); } move(list, x); refresh(); }, list[j] && (() => { list.splice(j, 1); refresh(); }));
   }
   const F = P.f || FIELDS[P.l2] || ['زمان', 'تعداد', 'سطح'];
+  if (k === 'us') { const u = {t: 'درباره ما', b: P.about || '', ...P.us}; return form('درباره ما', [['t', 'عنوان'], ['b', 'متن', 'area'], ['img', 'تصویر (اختیاری)', 'img'], ['rm', 'حذف تصویر', 'bool'], ['tel', 'شماره تماس'], ['url', 'لینک سایت یا شبکه اجتماعی'], ['ul', 'نوشتهٔ دکمهٔ لینک']], u, () => { if (u.rm) u.img = ''; delete u.rm; P.us = u; refresh(); }); }
   if (k === 'app') return form('تنظیمات برنامه', [['', 'محتوا', 'head'], ['title', 'نام برنامه'], ['about', 'متن درباره', 'area'], ['', 'ظاهر', 'head'], ['color', 'رنگ اصلی', 'color'], ['head', 'نوار بالا', 'sel', [['color', 'رنگی'], ['light', 'روشن']]], ['radius', 'گوشه‌ها', 'sel', [['16px', 'گرد'], ['8px', 'ملایم'], ['0px', 'تیز']]], ['theme', 'پوستهٔ پیش‌فرض', 'sel', [['light', 'روشن'], ['dark', 'تیره']]], ['', 'چیدمان', 'head'], ['cols', 'تعداد ستون', 'sel', [['2', 'دو'], ['3', 'سه']]], ...(P.gal ? [['cap', 'متن عکس', 'sel', [['1', 'زیر عکس'], ['o', 'روی عکس'], ['0', 'مخفی']]], ['gap', 'فاصلهٔ عکس‌ها', 'sel', [['8px', 'معمولی'], ['3px', 'کم'], ['14px', 'زیاد']]], ['dl', 'دکمهٔ دانلود', 'sel', [['1', 'روشن'], ['0', 'خاموش']]]] : [['list', 'لیست مطالب', 'sel', [['row', 'فشرده'], ['big', 'کارت بزرگ']]], ['l1', 'نام بخش فهرست'], ['l2', 'نام بخش متن']])], P, refresh);
   if (k === 'c') {
     const c = P.cats[i] || {items: []};
@@ -679,38 +686,13 @@ $('new').onclick = () => create(0);
 const theme = d => { document.documentElement.classList.toggle('dark', d); try { localStorage.setItem('dk', d ? 1 : ''); } catch {} };
 try { theme(!!localStorage.getItem('dk')); } catch {}
 $('dark').onclick = () => theme(!document.documentElement.classList.contains('dark'));
-$('menu').onclick = () => {
-  const d = $('dlg');
-  d.onchange = d.onclose = null;
-  d.innerHTML = `<div class="menu"><h3>منو</h3><button id="bk">${ic('down')}دریافت پشتیبان</button><button id="rs">${ic('copy')}بازیابی پشتیبان</button><button id="cl">بستن</button></div>`;
-  d.querySelector('#cl').onclick = () => d.close();
-  d.querySelector('#bk').onclick = () => {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([JSON.stringify({L, key: localStorage.getItem('apkKey')})], {type: 'application/json'}));
-    a.download = 'estorio-backup.json'; a.click(); d.close();
-  };
-  d.querySelector('#rs').onclick = () => {
-    const f = document.createElement('input');
-    f.type = 'file'; f.accept = '.json,application/json';
-    f.onchange = async () => {
-      try {
-        const o = JSON.parse(await f.files[0].text());
-        L.push(...o.L.filter(p => !L.some(q => q.id === p.id)));
-        if (o.key && !localStorage.getItem('apkKey')) localStorage.setItem('apkKey', o.key);
-        save(); home(1); toast('بازیابی شد');
-      } catch { toast('فایل پشتیبان درست نیست'); }
-    };
-    f.click(); d.close();
-  };
-  d.showModal();
-};
 $('back').onclick = () => history.back();
 onpopstate = () => { if ($('editor').hidden) return; $('editor').hidden = true; $('home').hidden = false; home(1); };
 document.querySelectorAll('.seg button').forEach(b => b.onclick = () => { playing = !!+b.dataset.m; show(); });
 
 function page(D) {
   const data = JSON.stringify({...D, x: undefined}).replace(/</g, '\\u003c');
-  return `<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700&display=swap" rel="stylesheet"><style>body{margin:0}${$('tc').textContent}</style><body><div id="a"></div><script>${by};${Gallery};(${App})(${data},document.getElementById('a'),null,{c:-1,r:-1},true)<\/script>`;
+  return `<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700&display=swap" rel="stylesheet"><style>body{margin:0}${$('tc').textContent}</style><body><div id="a"></div><script>${by};${aboutUs};${Gallery};(${App})(${data},document.getElementById('a'),null,{c:-1,r:-1},true)<\/script>`;
 }
 
 async function build(D, x) {
@@ -799,7 +781,7 @@ $('out').onclick = () => {
     save(); wait();
   });
   const p = $('dlg').querySelector('[name=pid]'), o = document.createElement('small');
-  p.required = true; p.pattern = '[a-z][a-z0-9_]*'; p.dir = o.dir = 'ltr'; p.placeholder = 'myshop'; p.title = 'با حرف انگلیسی شروع شود';
+  p.required = true; p.pattern = '[a-z][a-z0-9_]*'; p.dir = o.dir = 'ltr'; p.placeholder = 'myapp'; p.title = 'با حرف انگلیسی شروع شود';
   o.style.cssText = 'display:block;text-align:left;opacity:.7;margin-top:4px';
   (p.oninput = () => { p.value = p.value.toLowerCase().replace(/[^a-z0-9_]/g, ''); o.textContent = 'ir.storyou.' + p.value; })(); p.after(o);
 };
@@ -896,12 +878,11 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('pointerdown', e => { const b = e.target.closest('button,.tile,.row,.pick,.d-item,[data-a],[data-t],[data-tab],[data-go],.by'); if (!b || b.closest('.tp')) return; const x = document.createElement('em'); x.className = 'tap'; x.style.left = e.clientX + 'px'; x.style.top = e.clientY + 'px'; (b.closest('dialog') || document.body).append(x); setTimeout(() => x.remove(), 500); }, true);
 document.addEventListener('pointerdown', e => { const t = e.target.closest('.tp'); if (!t) return; const r = t.getBoundingClientRect(), x = document.createElement('em'); x.className = 'rp'; x.style.left = e.clientX - r.left + 'px'; x.style.top = e.clientY - r.top + 'px'; t.append(x); setTimeout(() => x.remove(), 500); });
-const oldMenu = $('menu').onclick;
 const drw = document.createElement('div');
 drw.id = 'drw';
-drw.innerHTML = `<div class="sc"></div><aside><div class="hh"><img src="${$('menu').parentNode.querySelector('img').src}" alt="استوریو"><small>ساخت برنامه، ویدیو و فونت استوری</small></div>${[['0', 'M3 11l9-8 9 8M5 10v10h14V10', 'خانه'], ['1', 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', 'ابزارها'], ['2', 'M3 6h6l2 2h10v11H3z', 'پروژه‌های شما'], [], ['tk', 'M4 5h16v11H9l-5 4z', 'ارسال تیکت به پشتیبانی'], ['sh', 'M8 11l8-5M8 13l8 5M6 12h.01M18 5h.01M18 19h.01', 'معرفی به دوستان'], [], ['bk', 'M12 4v11M7 11l5 5 5-5M5 20h14', 'دریافت پشتیبان'], ['rs', 'M12 16V5M7 9l5-5 5 5M5 20h14', 'بازیابی پشتیبان'], ['dk', 'M20 14A8 8 0 1 1 10 4a7 7 0 0 0 10 10z', 'حالت تیره']].map(([k, d, t]) => k ? `<button data-d="${k}"><svg viewBox="0 0 24 24"><path d="${d}"/></svg>${t}</button>` : '<hr>').join('')}<footer>استوریو</footer></aside>`;
+drw.innerHTML = `<div class="sc"></div><aside><div class="hh"><img src="${$('menu').parentNode.querySelector('img').src}" alt="استوریو"><small>ساخت برنامه، ویدیو و فونت استوری</small></div>${[['0', 'M3 11l9-8 9 8M5 10v10h14V10', 'خانه'], ['1', 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', 'ابزارها'], ['2', 'M3 6h6l2 2h10v11H3z', 'پروژه‌های شما'], [], ['tk', 'M4 5h16v11H9l-5 4z', 'ارسال تیکت به پشتیبانی'], ['pl', 'M6 3h9l4 4v14H6zM9 12h7M9 16h7M9 8h3', 'سیاست‌نامه استوریو'], ['sh', 'M8 11l8-5M8 13l8 5M6 12h.01M18 5h.01M18 19h.01', 'معرفی به دوستان'], [], ['mu', 'M9 18V5l12-2v13M6 15a3 3 0 1 0 0 6 3 3 0 0 0 0-6M18 13a3 3 0 1 0 0 6 3 3 0 0 0 0-6', 'موزیک آنلاین'], ['dk', 'M20 14A8 8 0 1 1 10 4a7 7 0 0 0 10 10z', 'حالت تیره']].map(([k, d, t]) => k ? `<button data-d="${k}"><svg viewBox="0 0 24 24"><path d="${d}"/></svg>${t}</button>` : '<hr>').join('')}<footer>استوریو</footer></aside>`;
 document.body.append(drw);
-$('menu').onclick = () => drw.classList.add('on');
+$('menu').onclick = () => { drw.querySelector('[data-d=mu]').lastChild.textContent = 'موزیک آنلاین: ' + ($('live-music-toggle').checked ? 'روشن' : 'خاموش'); drw.classList.add('on'); };
 drw.onclick = e => {
   const b = e.target.closest('[data-d]');
   if (!b && !e.target.classList.contains('sc')) return;
@@ -911,11 +892,38 @@ drw.onclick = e => {
   if (k === 'tk') $('tk').classList.add('on');
   if (k === 'dk') $('dark').click();
   if (k === 'sh') { const t = 'استوریو: ساخت برنامه، ویدیو و فونت استوری'; if (window.Estorio) Estorio.share(t); else if (navigator.share) navigator.share({text: t}).catch(() => {}); else toast('اشتراک در برنامهٔ نصب‌شده فعال است'); }
-  if (k === 'bk' || k === 'rs') { oldMenu(); $('dlg').querySelector('#' + k).click(); }
+  if (k === 'pl') $('pl').classList.add('on');
+  if (k === 'mu') { const m = $('live-music-toggle'); m.checked = !m.checked; m.dispatchEvent(new Event('change')); }
 };
-document.addEventListener('click', e => { if (e.target.closest('#tx')) $('tk').classList.remove('on'); });
+document.addEventListener('click', e => { if (e.target.closest('#tx')) $('tk').classList.remove('on'); if (e.target.closest('#px')) $('pl').classList.remove('on'); });
+/* سیاست‌نامه: # = بخش ، عنوان|متن = ماده (شماره‌ها خودکار) */
+const PL = `قوانین و شرایط استفاده از اپلیکیشن استوریو
+استوریو با هدف ارائه ابزارهای طراحی، برنامه‌سازی و تولید محتوای دیجیتال ایجاد شده است. استفاده از امکانات این اپلیکیشن، از جمله موتور برنامه‌سازی و قابلیت ساخت ویدیو با قالب‌های آماده، به منزله مطالعه و پذیرش شرایط و قوانین زیر است.
+#بخش اول ـ قوانین عمومی
+تعریف کاربر|هر شخص حقیقی یا حقوقی که از امکانات و خدمات استوریو استفاده می‌کند، کاربر استوریو محسوب می‌شود.
+رعایت قوانین کشور|تمامی کاربران موظف‌اند هنگام استفاده از امکانات استوریو، قوانین نظام جمهوری اسلامی ایران را رعایت کنند. هرگونه استفاده از خدمات استوریو با اهداف مجرمانه یا غیرقانونی ممنوع است.
+#بخش دوم ـ موتور برنامه‌سازی
+مسئولیت سازنده اپلیکیشن|مسئولیت انتخاب موضوع، طراحی، محتوا، قابلیت‌ها، عملکرد، انتشار و نحوه بهره‌برداری از اپلیکیشن‌های ساخته‌شده با موتور برنامه‌سازی استوریو، بر عهده شخص سازنده و منتشرکننده آن‌ها است.
+ممنوعیت ساخت اپلیکیشن‌های غیرقانونی|ساخت یا انتشار اپلیکیشن‌هایی با اهداف کلاهبرداری، جعل هویت، سرقت اطلاعات، جاسوسی، نقض حریم خصوصی، تهدید، اخاذی، انتشار محتوای مجرمانه یا هرگونه فعالیت مغایر با قوانین کشور ممنوع است.
+حدود مسئولیت استوریو|استوریو صرفاً ابزار و بستر برنامه‌سازی را در اختیار کاربران قرار می‌دهد. تولید یک اپلیکیشن با این ابزار به معنای تأیید، مشارکت، نظارت یا دخالت استوریو در محتوا و فعالیت‌های مستقل آن نیست. مسئولیت تخلفات و اقدامات مستقل سازندگان بر عهده اشخاص مسئول خواهد بود.
+عدم دسترسی به اپلیکیشن‌های مستقل|استوریو لزوماً به اطلاعات داخلی، محتوای اختصاصی، داده‌های کاربران نهایی و فعالیت‌های اپلیکیشن‌های مستقلی که توسط کاربران تولید شده‌اند دسترسی ندارد. مدیریت و کنترل این اپلیکیشن‌ها پس از دریافت خروجی، بر عهده سازنده یا مدیر همان اپلیکیشن است.
+#بخش سوم ـ ساخت ویدیو با قالب‌های آماده
+مسئولیت محتوای ویدیو|مسئولیت انتخاب قالب، تصاویر، ویدیوها، متن‌ها، موسیقی و سایر محتوای استفاده‌شده در ویدیوهای تولیدشده، بر عهده کاربر است.
+حقوق مالکیت فکری|کاربران موظف‌اند حقوق مالکیت فکری و حق نشر تصاویر، ویدیوها، موسیقی‌ها و سایر آثار متعلق به اشخاص حقیقی و حقوقی را رعایت کنند.
+حدود مسئولیت استوریو در ساخت ویدیو|استوریو صرفاً ابزار و قالب‌های آماده را برای ساخت و ویرایش ویدیو فراهم می‌کند و مسئولیت محتوای انتخاب‌شده، ویدیوهای تولیدشده و نحوه انتشار آن‌ها بر عهده کاربر است. ارائه ابزار ساخت ویدیو به معنای تأیید محتوای تولیدشده توسط استوریو نیست.
+#بخش چهارم ـ مسئولیت‌های قانونی
+پیگرد قانونی|هرگونه استفاده غیرقانونی یا مجرمانه از امکانات استوریو، حسب قوانین مربوطه می‌تواند موجب مسئولیت حقوقی یا کیفری شخص متخلف شود. مسئولیت پاسخ‌گویی به مراجع قانونی و جبران خسارات احتمالی ناشی از اقدامات غیرقانونی بر عهده اشخاص مسئول خواهد بود.
+مسئولیت‌های استوریو|استوریو مسئولیت ارائه خدمات و امکانات متعلق به خود، رعایت حریم خصوصی و حفاظت از اطلاعاتی را که مستقیماً دریافت یا پردازش می‌کند، در چارچوب تعهدات قانونی خود بر عهده دارد. مفاد این سیاست‌نامه موجب سلب مسئولیت‌های قانونی مستقیم استوریو نخواهد شد.
+پذیرش قوانین|استفاده از اپلیکیشن استوریو و امکانات آن به منزله مطالعه، آگاهی و پذیرش مفاد این سیاست‌نامه است. کاربران موظف‌اند در تمام مراحل استفاده از خدمات استوریو، قوانین و مقررات مربوطه را رعایت کنند.
+#سخن پایانی
+استوریو بستری برای تبدیل ایده‌ها به محصولات دیجیتال است؛ مسئولیت استفاده صحیح، قانونی و آگاهانه از امکانات آن بر عهده کاربران خواهد بود.`;
+let pn = 0;
+const pl = document.createElement('div');
+pl.id = 'pl';
+pl.innerHTML = `<header class="top"><div class="hd"><button class="tp" id="px" aria-label="بازگشت">›</button><b>سیاست‌نامه استوریو</b></div></header><main>${PL.split('\n').map((l, i) => { if (!i) return `<h3>${l}</h3>`; if (l[0] === '#') return `<h4>${l.slice(1)}</h4>`; const [a, b] = l.split('|'); return b ? `<section><b>ماده ${(++pn).toLocaleString('fa')} ـ ${a}</b><p>${b}</p></section>` : `<p>${l}</p>`; }).join('')}<footer>لیندا اپ پارسیان</footer></main>`;
+document.body.append(pl);
 const hardBack = window.EstorioHandleBack;
-window.EstorioHandleBack = () => { const o = document.querySelector('#drw.on, #tk.on'); if (o) { o.classList.remove('on'); return 'handled'; } return hardBack(); };
+window.EstorioHandleBack = () => { const o = document.querySelector('#drw.on, #tk.on, #pl.on'); if (o) { o.classList.remove('on'); return 'handled'; } return hardBack(); };
 /* حس اپلیکیشن: موج لمس و اسپلش */
 document.addEventListener('pointerdown', e => {
   const t = e.target.closest('button,article,.tile,.pick,.sg span');
@@ -929,11 +937,6 @@ document.addEventListener('pointerdown', e => {
   (t.closest('dialog') || document.body).append(w);
   setTimeout(() => w.remove(), 550);
 });
-const sp = document.createElement('div');
-sp.id = 'sp';
-sp.innerHTML = `<img src="${$('menu').parentNode.querySelector('img').src}" alt="">`;
-document.body.append(sp);
-setTimeout(() => sp.remove(), 1300);
 native();
 $('find').innerHTML = '<svg viewBox="0 0 24 24"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14M16 16l5 5"/></svg>';
 db.then(d => { const g = d.transaction('k').objectStore('k').get('L'); g.onsuccess = () => { if (g.result) { L = g.result; home(0); cards(); } wait(); }; });
@@ -944,5 +947,315 @@ setTimeout(() => { if (!fr.srcdoc) fr.srcdoc = STUDIO; }, 1500);
 <script type="text/javascript" src="https://formafzar.com/pages/formbuilder/ravesh-formbuilder.js" form-url="https://formafzar.com/form/o97qi" form-style="inline" form-theme=""></script>
 <!--END--- FormAfzar.Com ----->
 <p><a href="https://formafzar.com/form/o97qi">فرم باز نشد؟ اینجا بزن</a></p></div></div>
+<style>
+/* ===== لایو موزیک (Radio Navahang) ===== */
+.live-music-btn{position:absolute;left:26px;top:calc(env(safe-area-inset-top,0px) + 172px);width:44px;height:44px;padding:0;border:0;background:none;z-index:48;display:block;touch-action:none;transition:opacity .2s ease}
+.lm-main{position:relative;width:44px;height:44px;padding:0;border:0;border-radius:50%;overflow:hidden;isolation:isolate;display:grid;place-items:center;color:#FDE68A;background:#0B1A4A;cursor:grab;touch-action:none;box-shadow:0 8px 18px -8px rgba(5,12,40,.6);transition:transform .2s ease}
+.lm-main::before{content:"";position:absolute;inset:-30%;z-index:-2;border-radius:50%;background:radial-gradient(42% 42% at 22% 24%,rgba(255,208,70,.95),transparent 72%),radial-gradient(46% 46% at 82% 80%,rgba(250,190,40,.9),transparent 72%),linear-gradient(118deg,transparent 38%,rgba(255,205,60,.5) 47%,rgba(255,225,120,.28) 52%,transparent 60%),radial-gradient(44% 44% at 74% 20%,rgba(60,100,225,.8),transparent 72%),radial-gradient(46% 46% at 18% 84%,rgba(14,32,96,.95),transparent 72%),linear-gradient(145deg,#081240,#17348A 55%,#070E2E)}
+.lm-main::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:50%;opacity:.34;mix-blend-mode:overlay;background:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHdpZHRoPSc2NCcgaGVpZ2h0PSc2NCc+PGZpbHRlciBpZD0nbicgeD0nMCcgeT0nMCcgd2lkdGg9JzEwMCUnIGhlaWdodD0nMTAwJSc+PGZlVHVyYnVsZW5jZSB0eXBlPSdmcmFjdGFsTm9pc2UnIGJhc2VGcmVxdWVuY3k9Jy45JyBudW1PY3RhdmVzPSczJyBzdGl0Y2hUaWxlcz0nc3RpdGNoJy8+PGZlQ29sb3JNYXRyaXggdmFsdWVzPScuMzMgLjMzIC4zMyAwIDAgLjMzIC4zMyAuMzMgMCAwIC4zMyAuMzMgLjMzIDAgMCAwIDAgMCAwIDEnLz48L2ZpbHRlcj48cmVjdCB3aWR0aD0nNjQnIGhlaWdodD0nNjQnIGZpbHRlcj0ndXJsKCNuKScvPjwvc3ZnPg==") 0 0/64px 64px}
+.lm-main svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;filter:drop-shadow(0 1px 2px rgba(0,0,0,.55))}
+.live-music-btn.playing .lm-main::before{animation:lmRingSpin 8s linear infinite}
+.live-music-btn.dragging{transition:none}
+.live-music-btn.dragging .lm-main{transform:scale(1.1);cursor:grabbing}
+.lm-bar{position:absolute;top:3px;height:38px;display:flex;align-items:center;gap:6px;padding:3px;direction:ltr;border-radius:19px;background:linear-gradient(135deg,#0B1A4A,#1A3B94 60%,#0A1234);box-shadow:0 8px 18px -8px rgba(5,12,40,.6);opacity:0;visibility:hidden;pointer-events:none;transform:scale(.55);transition:transform .22s ease,opacity .18s ease,visibility 0s .22s}
+.lm-bar.right{left:calc(100% + 8px);transform-origin:left center}
+.lm-bar.left{right:calc(100% + 8px);transform-origin:right center}
+.live-music-btn.open .lm-bar{opacity:1;visibility:visible;pointer-events:auto;transform:none;transition:transform .26s cubic-bezier(.3,1.35,.4,1),opacity .18s ease,visibility 0s}
+.lm-bar button{width:32px;height:32px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;color:#FDE68A;background:rgba(255,255,255,.1)}
+.lm-bar button.on{background:linear-gradient(135deg,#FCD34D,#F59E0B);color:#0B1A4A}
+.lm-bar svg{width:16px;height:16px;fill:currentColor}
+.live-music-btn.hidden{display:none!important}
+@keyframes lmRingSpin{to{transform:rotate(360deg)}}
+#app{position:fixed;inset:0;z-index:48;pointer-events:none}#app>.live-music-btn{pointer-events:auto}.lm-bar svg{stroke:none}
+</style>
+<div id="app"><div id="liveMusicBtn" class="live-music-btn"><button type="button" class="lm-main" aria-label="موزیک" title="موزیک"><svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></button><div class="lm-bar right" id="lmBar"><button type="button" class="lm-play" aria-label="پخش"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5-11-6.5z"/></svg></button><button type="button" class="lm-stop" aria-label="توقف"><svg viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></svg></button></div></div></div>
+<audio id="liveRadioPlayer" preload="none"></audio>
+<input type="checkbox" id="live-music-toggle" hidden>
+<script>window.Toast = {show: m => toast(m)};</script>
+<script>
+(function(){
+  const STATION_UUID = 'aa408a3b-3d07-415d-8af1-a60b64e07043';
+  const FALLBACK_STREAM = 'https://navairan.com/;stream.nsv';
+  const KEY_EN = 'estorio_live_music_enabled';
+  const KEY_PL = 'estorio_live_music_playing';
+
+  const btn = document.getElementById('liveMusicBtn');
+  const player = document.getElementById('liveRadioPlayer');
+  const main = btn.querySelector('.lm-main');
+  const bar = btn.querySelector('.lm-bar');
+  const bPlay = btn.querySelector('.lm-play');
+  const bStop = btn.querySelector('.lm-stop');
+  const toggle = document.getElementById('live-music-toggle');
+  if (!btn || !player) return;
+
+  let streamUrl = FALLBACK_STREAM;
+  let enabled = true;
+  let playing = true;
+  try {
+    enabled = localStorage.getItem(KEY_EN) !== 'false';
+    const savedPl = localStorage.getItem(KEY_PL);
+    playing = savedPl === null ? true : savedPl === 'true';
+  } catch (e) {}
+
+  function updateUI() {
+    if (toggle) toggle.checked = enabled;
+    btn.classList.toggle('hidden', !enabled);
+    btn.classList.toggle('playing', playing && enabled);
+    bPlay.classList.toggle('on', playing && enabled);
+  }
+
+  async function resolveStream() {
+    try {
+      const res = await fetch('https://de1.api.radio-browser.info/json/stations/byuuid/' + STATION_UUID);
+      if (!res.ok) return;
+      const data = await res.json();
+      if (Array.isArray(data) && data[0]) {
+        const u = data[0].url_resolved || data[0].url;
+        if (u && u.startsWith('https://')) streamUrl = u;
+      }
+    } catch (e) {}
+  }
+
+  let awaitingGesture = false;
+  function unlockAutoplay() {
+    if (!awaitingGesture || !enabled || !playing) return;
+    awaitingGesture = false;
+    syncPlayback(false);
+  }
+  ['pointerdown', 'touchstart', 'click', 'keydown'].forEach(function(ev) {
+    document.addEventListener(ev, unlockAutoplay, { passive: true });
+  });
+
+  async function syncPlayback(notify) {
+    if (!enabled) {
+      player.pause();
+      player.removeAttribute('src');
+      player.load();
+      playing = false;
+      awaitingGesture = false;
+      try { localStorage.setItem(KEY_PL, 'false'); } catch (e) {}
+      updateUI();
+      return;
+    }
+    if (playing) {
+      if (!player.src || player.src !== streamUrl) player.src = streamUrl;
+      try {
+        await player.play();
+        awaitingGesture = false;
+        if (notify && window.Toast) Toast.show('پخش زنده موزیک آغاز شد');
+      } catch (e) {
+        awaitingGesture = true;
+      }
+    } else {
+      awaitingGesture = false;
+      player.pause();
+      if (notify && window.Toast) Toast.show('پخش موزیک متوقف شد');
+    }
+    updateUI();
+  }
+
+  bPlay.addEventListener('click', async function() {
+    if (!enabled || playing) return;
+    playing = true;
+    try { localStorage.setItem(KEY_PL, 'true'); } catch (e) {}
+    await syncPlayback(true);
+  });
+  bStop.addEventListener('click', async function() {
+    if (!enabled) return;
+    playing = false;
+    try { localStorage.setItem(KEY_PL, 'false'); } catch (e) {}
+    player.pause();
+    player.removeAttribute('src');
+    player.load();
+    await syncPlayback(true);
+  });
+
+  /* ---- باز و بسته شدن نوار کنترل ---- */
+  const host = () => document.getElementById('app') || document.body;
+  function openBar() {
+    const pr = host().getBoundingClientRect(), r = btn.getBoundingClientRect();
+    const onLeftHalf = (r.left + r.width / 2 - pr.left) < pr.width / 2;
+    bar.classList.toggle('right', onLeftHalf);
+    bar.classList.toggle('left', !onLeftHalf);
+    btn.classList.add('open');
+  }
+  function closeBar() { btn.classList.remove('open'); }
+  document.addEventListener('pointerdown', function(e) {
+    if (btn.classList.contains('open') && !btn.contains(e.target)) closeBar();
+  }, true);
+
+  /* ---- جابه‌جایی با انگشت ---- */
+  const KEY_POS = 'estorio_live_music_pos';
+  const SIZE = 44;
+  function place(l, t) {
+    const pr = host().getBoundingClientRect();
+    l = Math.max(0, Math.min(pr.width - SIZE, l));
+    t = Math.max(0, Math.min(pr.height - SIZE, t));
+    btn.style.left = l + 'px';
+    btn.style.top = t + 'px';
+    return [l / pr.width, t / pr.height];
+  }
+  function restorePos() {
+    try {
+      const p = JSON.parse(localStorage.getItem(KEY_POS) || 'null');
+      if (p && typeof p.x === 'number' && typeof p.y === 'number') {
+        const pr = host().getBoundingClientRect();
+        place(p.x * pr.width, p.y * pr.height);
+      }
+    } catch (e) {}
+  }
+  let drag = null;
+  main.addEventListener('pointerdown', function(e) {
+    const r = btn.getBoundingClientRect();
+    drag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, ox: e.clientX - r.left, oy: e.clientY - r.top, moved: false, frac: null };
+    try { main.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  main.addEventListener('pointermove', function(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (!drag.moved) {
+      if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 6) return;
+      drag.moved = true;
+      btn.classList.add('dragging');
+      closeBar();
+    }
+    const pr = host().getBoundingClientRect();
+    drag.frac = place(e.clientX - pr.left - drag.ox, e.clientY - pr.top - drag.oy);
+  });
+  function endDrag(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    const d = drag; drag = null;
+    btn.classList.remove('dragging');
+    try { main.releasePointerCapture(e.pointerId); } catch (err) {}
+    if (d.moved) {
+      if (d.frac) { try { localStorage.setItem(KEY_POS, JSON.stringify({ x: d.frac[0], y: d.frac[1] })); } catch (err) {} }
+    } else if (e.type === 'pointerup') {
+      btn.classList.contains('open') ? closeBar() : openBar();
+    }
+  }
+  main.addEventListener('pointerup', endDrag);
+  main.addEventListener('pointercancel', endDrag);
+  main.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); btn.classList.contains('open') ? closeBar() : openBar(); }
+  });
+  window.addEventListener('resize', restorePos);
+  restorePos();
+
+  if (toggle) {
+    toggle.addEventListener('change', async function() {
+      enabled = toggle.checked;
+      try { localStorage.setItem(KEY_EN, String(enabled)); } catch (e) {}
+      if (!enabled) {
+        await syncPlayback(false);
+        if (window.Toast) Toast.show('پخش زنده موزیک غیرفعال شد');
+      } else {
+        updateUI();
+        if (window.Toast) Toast.show('پخش زنده موزیک فعال شد');
+      }
+    });
+  }
+
+  updateUI();
+  if (enabled && playing) syncPlayback(false);
+  resolveStream().then(function() {
+    if (enabled && playing) {
+      if (player.paused) syncPlayback(false);
+      else if (player.src !== streamUrl) { player.src = streamUrl; player.play().catch(function(){}); }
+    }
+  });
+})();
+</script>
 </body>
 </html>
+
+<script>
+(function(){
+    var NET_ID = 'estorio-offline-screen';
+    function ensureOfflineView(){
+      var existing = document.getElementById(NET_ID);
+      if(existing) return existing;
+
+      var wrap = document.createElement('div');
+      wrap.id = NET_ID;
+      wrap.setAttribute('dir', 'rtl');
+      wrap.setAttribute('role', 'dialog');
+      wrap.setAttribute('aria-modal', 'true');
+      wrap.setAttribute('aria-label', 'خطای اتصال اینترنت');
+
+      wrap.innerHTML = [
+        '<style>',
+        '#'+NET_ID+', #'+NET_ID+' *{box-sizing:border-box;font-family:"Vazirmatn",system-ui,-apple-system,sans-serif!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;text-shadow:none!important}',
+        '#'+NET_ID+'{position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;padding:24px;background:radial-gradient(circle at 82% 14%,rgba(147,197,253,.42),transparent 48%),linear-gradient(180deg,#F5F9FF 0%,#E8F1FF 100%);color:#0F172A;overflow:hidden}',
+        '[data-theme="dark"] #'+NET_ID+'{background:radial-gradient(circle at 82% 14%,rgba(59,130,246,.22),transparent 48%),linear-gradient(180deg,#081026 0%,#0E1938 100%);color:#F1F5F9}',
+        '#'+NET_ID+'.show{display:flex;animation:netFade .25s ease-out both}',
+        '@keyframes netFade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}',
+        '#'+NET_ID+' .net-box{width:100%;max-width:390px;background:rgba(255,255,255,.92);border:1px solid rgba(37,99,235,.14);border-radius:26px;padding:34px 24px 28px;text-align:center;box-shadow:0 24px 60px -24px rgba(15,40,110,.26)}',
+        '[data-theme="dark"] #'+NET_ID+' .net-box{background:rgba(16,26,56,.92);border-color:rgba(124,156,232,.18);box-shadow:0 24px 60px -24px rgba(0,0,0,.65)}',
+        '#'+NET_ID+' .net-3d-wrap{position:relative;width:132px;height:112px;margin:0 auto 22px;display:grid;place-items:center;animation:netFloat 3.4s ease-in-out infinite}',
+        '@keyframes netFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}',
+        '#'+NET_ID+' .net-3d-shadow{position:absolute;bottom:4px;width:78px;height:16px;border-radius:50%;background:radial-gradient(ellipse,rgba(29,78,216,.34) 0%,rgba(29,78,216,0) 72%);transform:scale(.95);animation:netShad 3.4s ease-in-out infinite}',
+        '@keyframes netShad{0%,100%{transform:scale(1);opacity:.85}50%{transform:scale(.82);opacity:.5}}',
+        '#'+NET_ID+' .net-3d-svg{position:relative;z-index:2;width:124px;height:104px;overflow:visible;filter:drop-shadow(0 12px 18px rgba(29,78,216,.26))}',
+        '#'+NET_ID+' .net-title{font-size:1.35rem;font-weight:800;line-height:1.5;color:#1D4ED8;margin:0 0 10px}',
+        '[data-theme="dark"] #'+NET_ID+' .net-title{color:#60A5FA}',
+        '#'+NET_ID+' .net-sub{font-size:.96rem;font-weight:500;line-height:1.85;color:#475569;margin:0}',
+        '[data-theme="dark"] #'+NET_ID+' .net-sub{color:#CBD5E1}',
+        '</style>',
+        '<div class="net-box">',
+          '<div class="net-3d-wrap" aria-hidden="true">',
+            '<svg class="net-3d-svg" viewBox="0 0 140 116" fill="none" xmlns="http://www.w3.org/2000/svg">',
+              '<defs>',
+                '<linearGradient id="netArcMain" x1="16" y1="22" x2="108" y2="88" gradientUnits="userSpaceOnUse">',
+                  '<stop offset="0%" stop-color="#60A5FA"/>',
+                  '<stop offset="55%" stop-color="#2563EB"/>',
+                  '<stop offset="100%" stop-color="#1E40AF"/>',
+                '</linearGradient>',
+                '<linearGradient id="netArcGlow" x1="20" y1="24" x2="104" y2="82" gradientUnits="userSpaceOnUse">',
+                  '<stop offset="0%" stop-color="#BFDBFE" stop-opacity=".9"/>',
+                  '<stop offset="100%" stop-color="#3B82F6" stop-opacity=".1"/>',
+                '</linearGradient>',
+                '<linearGradient id="netCrossGrad" x1="88" y1="20" x2="126" y2="58" gradientUnits="userSpaceOnUse">',
+                  '<stop offset="0%" stop-color="#38BDF8"/>',
+                  '<stop offset="50%" stop-color="#2563EB"/>',
+                  '<stop offset="100%" stop-color="#1D4ED8"/>',
+                '</linearGradient>',
+                '<radialGradient id="netDotGrad" cx="35%" cy="30%" r="70%">',
+                  '<stop offset="0%" stop-color="#93C5FD"/>',
+                  '<stop offset="45%" stop-color="#2563EB"/>',
+                  '<stop offset="100%" stop-color="#172554"/>',
+                '</radialGradient>',
+              '</defs>',
+              '<path d="M22 44C46 22 86 22 110 44" stroke="url(#netArcGlow)" stroke-width="15" stroke-linecap="round"/>',
+              '<path d="M22 42C46 20 86 20 110 42" stroke="url(#netArcMain)" stroke-width="11" stroke-linecap="round"/>',
+              '<path d="M35 60C52 44 80 44 97 60" stroke="url(#netArcGlow)" stroke-width="14" stroke-linecap="round"/>',
+              '<path d="M35 58C52 42 80 42 97 58" stroke="url(#netArcMain)" stroke-width="10.5" stroke-linecap="round"/>',
+              '<path d="M48 76C59 66 73 66 84 76" stroke="url(#netArcGlow)" stroke-width="13" stroke-linecap="round"/>',
+              '<path d="M48 74C59 64 73 64 84 74" stroke="url(#netArcMain)" stroke-width="10" stroke-linecap="round"/>',
+              '<circle cx="66" cy="92" r="10.5" fill="url(#netDotGrad)"/>',
+              '<circle cx="63" cy="89" r="3.2" fill="#FFFFFF" fill-opacity=".85"/>',
+              '<g transform="translate(86, 16)">',
+                '<path d="M8 8L30 30M30 8L8 30" stroke="#1E3A8A" stroke-opacity=".28" stroke-width="11" stroke-linecap="round"/>',
+                '<path d="M8 6L30 28M30 6L8 28" stroke="url(#netCrossGrad)" stroke-width="9.5" stroke-linecap="round"/>',
+                '<path d="M9.5 5.2L15.5 11.2M24.5 5.2L30.5 11.2" stroke="#EFF6FF" stroke-width="2.2" stroke-linecap="round"/>',
+              '</g>',
+            '</svg>',
+            '<div class="net-3d-shadow"></div>',
+          '</div>',
+          '<h2 class="net-title">اینترنت قطع شده!</h2>',
+          '<p class="net-sub">لطفاً از برنامه خارج شوید و دوباره وارد شوید!</p>',
+        '</div>'
+      ].join('');
+
+      document.body.appendChild(wrap);
+      return wrap;
+    }
+
+    function setOfflineUI(isOffline){
+      var el = ensureOfflineView();
+      el.classList.toggle('show', !!isOffline);
+    }
+
+    if(navigator.onLine === false) setOfflineUI(true);
+    addEventListener('offline', function(){ setOfflineUI(true); });
+    addEventListener('online', function(){ setOfflineUI(false); });
+  })();
+</script>
